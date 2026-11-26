@@ -1,0 +1,445 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - UCB Unified Log Analyser</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --bs-primary-rgb: 208, 25, 31;
+            --bs-link-color-rgb: 190, 21, 27;
+            --bs-link-hover-color-rgb: 140, 15, 22;
+            --ucb-red: #D0191F;
+            --ucb-red-dark: #A3121A;
+            --ucb-maroon: #7A1E22;
+        }
+        .btn-primary {
+            --bs-btn-bg: #D0191F; --bs-btn-border-color: #D0191F;
+            --bs-btn-hover-bg: #A3121A; --bs-btn-hover-border-color: #A3121A;
+            --bs-btn-active-bg: #A3121A; --bs-btn-active-border-color: #8f0f16;
+            --bs-btn-disabled-bg: #D0191F; --bs-btn-disabled-border-color: #D0191F;
+        }
+        .btn-outline-primary {
+            --bs-btn-color: #D0191F; --bs-btn-border-color: #D0191F;
+            --bs-btn-hover-bg: #D0191F; --bs-btn-hover-border-color: #D0191F;
+            --bs-btn-hover-color: #fff;
+            --bs-btn-active-bg: #A3121A; --bs-btn-active-border-color: #A3121A;
+        }
+        .ucb-navbar { background: linear-gradient(135deg, #5c1317 0%, #2a1416 55%, #241a1b 100%) !important; }
+    </style>
+</head>
+<body class="bg-light">
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-lg navbar-dark ucb-navbar shadow-sm border-bottom border-dark px-4 py-2">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-decoration-none" href="/Home/Index">
+                    <div class="bg-primary bg-opacity-25 p-2 rounded-3 text-primary">
+                        <i class="bi bi-shield-check fs-5"></i>
+                    </div>
+                    <div>
+                        <span class="fs-5 text-white d-block lh-sm">UCB Unified Log Analyser</span>
+                        <span class="text-white-50 fs-xs d-none d-xl-block" style="font-size: 11px;">Centralized Enterprise Log Monitoring System</span>
+                    </div>
+                </a>
+
+                <div class="d-none d-md-block position-relative mx-auto" style="width: 100%; max-width: 460px;">
+                    <div class="input-group input-group-sm rounded-pill overflow-hidden bg-white bg-opacity-10 border border-secondary border-opacity-50 align-items-center px-2 py-1">
+                        <span class="text-white-50 ps-2">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" id="globalSearchInput" class="form-control bg-transparent border-0 text-white shadow-none placeholder-white-50 small px-2" placeholder="Search this page — jump to a section or find logs..." autocomplete="off" onfocus="showSearchDropdown()" oninput="handleSearchInput()" onkeydown="handleGlobalSearch(event)">
+                        <button class="btn btn-outline-light border-0 text-white-50 pe-2 small" type="button" onclick="executeSearch()"><i class="bi bi-arrow-return-left"></i></button>
+                    </div>
+
+                    <div id="searchDropdownOverlay" class="position-absolute start-0 end-0 mt-2 bg-white rounded-4 shadow-lg border-0 p-3 d-none z-3 text-dark" style="max-height: 440px; overflow-y: auto;">
+                        <!-- Live Suggestions -->
+                        <div id="suggestionsSection" class="mb-3 d-none">
+                            <small class="text-primary fw-bold text-uppercase fs-xs d-block mb-2"><i class="bi bi-lightning-charge-fill me-1"></i>Jump to Section</small>
+                            <div id="suggestionsList" class="list-group list-group-flush small"></div>
+                            <hr class="dropdown-divider my-2">
+                        </div>
+
+                        <!-- Quick Log Filters -->
+                        <div class="mb-3">
+                            <small class="text-muted fw-bold text-uppercase fs-xs d-block mb-2">Quick Log Filters</small>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-danger text-white px-3 py-2 rounded-pill cursor-pointer shadow-sm" onclick="quickSearch('ERROR')"><i class="bi bi-exclamation-octagon me-1"></i> Errors</span>
+                                <span class="badge bg-warning text-dark px-3 py-2 rounded-pill cursor-pointer shadow-sm" onclick="quickSearch('WARNING')"><i class="bi bi-exclamation-triangle me-1"></i> Warnings</span>
+                                <span class="badge bg-info text-dark px-3 py-2 rounded-pill cursor-pointer shadow-sm" onclick="quickSearch('INFO')"><i class="bi bi-info-circle me-1"></i> Info</span>
+                                <span class="badge bg-secondary text-white px-3 py-2 rounded-pill cursor-pointer shadow-sm" onclick="quickSearch('DEBUG')"><i class="bi bi-code-slash me-1"></i> Debug</span>
+                            </div>
+                        </div>
+
+                        <hr class="dropdown-divider my-2">
+
+                        <!-- Recent History -->
+                        <div id="historySection">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <small class="text-muted fw-bold text-uppercase fs-xs">Recent History</small>
+                                <small class="text-primary cursor-pointer fs-xs" onclick="clearSearchHistory()">Clear all</small>
+                            </div>
+                            <div id="historyList" class="list-group list-group-flush small"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <a href="/Home/UploadPage" class="btn btn-success btn-sm fw-bold rounded-pill px-3 shadow-sm d-flex align-items-center gap-1">
+                        <i class="bi bi-cloud-upload-fill"></i> Upload Log
+                    </a>
+
+                    <div class="dropdown">
+                        <button class="btn btn-primary btn-sm dropdown-toggle rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center gap-1" type="button" id="dashboardsDropdown" data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false">
+                            <i class="bi bi-grid-3x3-gap-fill"></i> <span>Dashboards</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end text-small shadow rounded-4 border-secondary border-opacity-25 mt-2 p-2" aria-labelledby="dashboardsDropdown">
+                            <li><h6 class="dropdown-header text-uppercase fs-xs text-muted">Application Dashboards</h6></li>
+                            <li><a class="dropdown-item py-1.5 rounded-2" href="/Home/AppDashboard?appName=uCollect">uCollect Dashboard</a></li>
+                            <li><a class="dropdown-item py-1.5 rounded-2" href="/Home/AppDashboard?appName=TSMS">TSMS Dashboard</a></li>
+                            <li><a class="dropdown-item py-1.5 rounded-2" href="/Home/AppDashboard?appName=LOPS">LOPS Dashboard</a></li>
+                            <li><a class="dropdown-item py-1.5 rounded-2" href="/Home/AppDashboard?appName=CCP">CCP Dashboard</a></li>
+                            <li><a class="dropdown-item py-1.5 rounded-2" href="/Home/AppDashboard?appName=CIB%20Inq">CIB Inq Dashboard</a></li>
+                            <li><a class="dropdown-item py-1.5 rounded-2" href="/Home/AppDashboard?appName=CreditX">CreditX Dashboard</a></li>
+                            <li><a class="dropdown-item py-1.5 rounded-2" href="/Home/AppDashboard?appName=Ulimit">Ulimit Dashboard</a></li>
+                            <li><hr class="dropdown-divider border-secondary opacity-25"></li>
+                            <li><a class="dropdown-item py-1.5 rounded-2 text-info fw-bold" href="/Home/Index"><i class="bi bi-speedometer2 me-1"></i> Global Overview</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container-fluid">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- Global Logs Modal -->
+    <div class="modal fade" id="globalLogsModal" tabindex="-1" aria-labelledby="globalLogsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header bg-dark text-white rounded-top-4">
+                    <h5 class="modal-title fw-bold" id="globalLogsModalLabel">
+                        <i class="bi bi-journal-text me-2"></i>All Database Logs for: <span id="modalLogTypeTitle" class="text-warning"></span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="table-responsive" style="max-height: 550px; overflow-y: auto;">
+                        <table class="table table-striped table-hover mb-0 align-middle" id="globalLogsTable">
+                            <thead class="table-dark sticky-top">
+                                <tr>
+                                    <th style="width: 9%;">SL</th>
+                                    <th style="width: 13%;">APP TYPE</th>
+                                    <th style="width: 11%;">LOG TYPE</th>
+                                    <th style="width: 49%;">DESCRIPTION / TRACE</th>
+                                    <th style="width: 18%;">TIMESTAMP</th>
+                                </tr>
+                            </thead>
+                            <tbody id="globalLogsTableBody">
+                                <tr>
+                                    <td colspan="5" class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4 d-flex justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm fw-bold rounded-pill px-3" id="prevPageBtn" onclick="changeGlobalLogPage(-1)">Previous</button>
+                        <span class="small text-muted fw-bold" id="pageIndicator">Page 1</span>
+                        <button type="button" class="btn btn-outline-secondary btn-sm fw-bold rounded-pill px-3" id="nextPageBtn" onclick="changeGlobalLogPage(1)">Next</button>
+                    </div>
+                    <button type="button" class="btn btn-dark btn-sm fw-bold rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="border-top text-muted text-center py-3 bg-white mt-auto shadow-sm">
+        <div class="container small">
+            © 2026 - UCB Unified Log Analyser System - <a asp-area="" asp-controller="Home" asp-action="Privacy" class="text-decoration-none">Privacy Policy</a>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentGlobalLogType = '';
+        let currentGlobalPage = 1;
+        const globalPageSize = 1000;
+
+        window.fetchGlobalLogs = function (logType, page = 1) {
+            currentGlobalLogType = (logType || 'ERROR').toUpperCase();
+            currentGlobalPage = page;
+
+            const titleEl = document.getElementById('modalLogTypeTitle');
+            const pageEl = document.getElementById('pageIndicator');
+            const tbody = document.getElementById('globalLogsTableBody');
+            const modalElement = document.getElementById('globalLogsModal');
+
+            if (!modalElement || !tbody) return;
+
+            if (titleEl) titleEl.innerText = currentGlobalLogType;
+            if (pageEl) pageEl.innerText = 'Page ' + currentGlobalPage;
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
+
+            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+            modal.show();
+
+            fetch(`/Home/GetGlobalLogsByType?logType=${encodeURIComponent(currentGlobalLogType)}&page=${currentGlobalPage}&pageSize=${globalPageSize}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Network response failed');
+                    return response.json();
+                })
+                .then(data => {
+                    const logs = (data && data.logs) ? data.logs : [];
+                    const totalRecords = (data && data.totalRecords) ? data.totalRecords : 0;
+                    const totalPages = (data && data.totalPages) ? data.totalPages : 1;
+                    tbody.innerHTML = '';
+
+                    if (logs.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">No log records found for ${currentGlobalLogType}.</td></tr>`;
+                        if (pageEl) pageEl.innerText = 'Page 0 of 0 • 0 logs';
+                        document.getElementById('prevPageBtn').disabled = (currentGlobalPage <= 1);
+                        document.getElementById('nextPageBtn').disabled = true;
+                        return;
+                    }
+
+                    const esc = s => (s || '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+                    logs.forEach(log => {
+                        const appName = esc(log.appType || log.AppType || 'Unknown');
+                        const lType = (log.logType || log.LogType || 'INFO').toUpperCase();
+                        const desc = esc(log.description || log.Description || '');
+                        const time = esc(log.createdAt || log.CreatedAt || '');
+                        const sl = esc(log.sl || log.SL || '');
+
+                        let badgeClass = 'bg-secondary';
+                        if (lType === 'ERROR') badgeClass = 'bg-danger';
+                        else if (lType === 'WARNING') badgeClass = 'bg-warning text-dark';
+                        else if (lType === 'INFO') badgeClass = 'bg-info text-dark';
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td class="fw-bold small text-muted">${sl}</td>
+                            <td><span class="badge bg-dark">${appName}</span></td>
+                            <td><span class="badge ${badgeClass}">${lType}</span></td>
+                            <td class="text-break font-monospace small">${desc}</td>
+                            <td class="small text-muted">${time}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+
+                    if (pageEl) pageEl.innerText = `Page ${currentGlobalPage} of ${totalPages} • ${totalRecords.toLocaleString()} logs`;
+                    document.getElementById('prevPageBtn').disabled = (currentGlobalPage <= 1);
+                    document.getElementById('nextPageBtn').disabled = (currentGlobalPage >= totalPages);
+                })
+                .catch(err => {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">Error loading logs from database. Please try again.</td></tr>`;
+                });
+        };
+
+        window.showLogsModal = window.fetchGlobalLogs;
+        window.openGlobalLogsModal = window.fetchGlobalLogs;
+        window.changePage = function (direction) {
+            changeGlobalLogPage(direction);
+        };
+
+        function changeGlobalLogPage(direction) {
+            let newPage = currentGlobalPage + direction;
+            if (newPage < 1) return;
+            window.fetchGlobalLogs(currentGlobalLogType, newPage);
+        }
+
+        const landingSections = [
+            { name: 'Summary Overview (Error / Warning / Debug / Info)', key: 'overview', aliases: ['ov', 'over', 'overview', 'summary', 'cards', 'kpi', 'total', 'totals', 'count', 'counts'], target: 'overviewSection', icon: 'bi-grid-1x2-fill text-primary' },
+            { name: 'Log Trend Analysis', key: 'trend', aliases: ['lo', 'log', 'logs', 'tr', 'tre', 'tren', 'trend', 'trends', 'line', 'activity', 'volume', 'over time', 'timeline'], target: 'trendSection', icon: 'bi-graph-up-arrow text-success' },
+            { name: 'App-Type Log Distribution', key: 'distribution', aliases: ['di', 'dis', 'dist', 'distribution', 'app', 'apps', 'app-type', 'compare', 'comparison', 'live'], target: 'distributionSection', icon: 'bi-bar-chart-fill text-warning' },
+            { name: 'Frequently Occurring Errors', key: 'frequent', aliases: ['fr', 'fre', 'freq', 'frequent', 'recurring', 'repeat', 'repeated', 'rate', 'signature', 'top errors'], target: 'frequentSection', icon: 'bi-arrow-repeat text-danger' }
+        ];
+
+        const logTypeCatalog = [
+            { label: 'View All ERROR Logs', type: 'ERROR', badge: 'bg-danger text-white', keywords: ['er', 'err', 'error', 'errors'] },
+            { label: 'View All WARNING Logs', type: 'WARNING', badge: 'bg-warning text-dark', keywords: ['wa', 'war', 'warn', 'warning', 'warnings'] },
+            { label: 'View All INFO Logs', type: 'INFO', badge: 'bg-info text-dark', keywords: ['in', 'inf', 'info', 'infos'] },
+            { label: 'View All DEBUG Logs', type: 'DEBUG', badge: 'bg-secondary text-white', keywords: ['de', 'deb', 'dbg', 'debug'] }
+        ];
+
+        function showSearchDropdown() {
+            document.getElementById('searchDropdownOverlay').classList.remove('d-none');
+            loadSearchHistory();
+            handleSearchInput();
+        }
+
+        document.addEventListener('click', function (event) {
+            const inputEl = document.getElementById('globalSearchInput');
+            if (!inputEl) return;
+            const searchContainer = inputEl.closest('.position-relative');
+            const dropdown = document.getElementById('searchDropdownOverlay');
+            if (searchContainer && !searchContainer.contains(event.target)) {
+                dropdown.classList.add('d-none');
+            }
+        });
+
+        function handleSearchInput() {
+            const query = document.getElementById('globalSearchInput').value.trim().toLowerCase();
+            const suggestionsSection = document.getElementById('suggestionsSection');
+            const suggestionsList = document.getElementById('suggestionsList');
+
+            document.getElementById('searchDropdownOverlay').classList.remove('d-none');
+
+            if (!query) {
+                suggestionsSection.classList.add('d-none');
+                suggestionsList.innerHTML = '';
+                return;
+            }
+
+            const matches = landingSections.filter(item =>
+                item.name.toLowerCase().includes(query) ||
+                item.key.includes(query) ||
+                item.aliases.some(a => a.startsWith(query) || query.includes(a))
+            );
+
+            const matchedLogs = logTypeCatalog.filter(lt =>
+                lt.keywords.some(k => k.startsWith(query) || query === k)
+            );
+
+            if (matches.length === 0 && matchedLogs.length === 0) {
+                suggestionsSection.classList.remove('d-none');
+                suggestionsList.innerHTML = `<div class="text-muted small py-2 px-2">No matching section for "<strong>${query}</strong>"</div>`;
+                return;
+            }
+
+            let html = '';
+            matches.forEach(item => {
+                html += `<div class="list-group-item list-group-item-action border-0 rounded-3 py-2 px-2 d-flex justify-content-between align-items-center cursor-pointer" onclick="goToSection('${item.key}', '${item.target}')">
+                    <span class="fw-semibold text-dark"><i class="bi ${item.icon} me-2"></i>${item.name}</span>
+                    <span class="badge bg-light text-secondary border">Go <i class="bi bi-arrow-right-short"></i></span>
+                </div>`;
+            });
+
+            matchedLogs.forEach(lt => {
+                html += `<div class="list-group-item list-group-item-action border-0 rounded-3 py-2 px-2 d-flex justify-content-between align-items-center cursor-pointer" onclick="quickSearch('${lt.type}')">
+                    <span class="fw-semibold text-dark"><i class="bi bi-journal-text me-2 text-muted"></i>${lt.label}</span>
+                    <span class="badge ${lt.badge} rounded-pill">${lt.type}</span>
+                </div>`;
+            });
+
+            suggestionsList.innerHTML = html;
+            suggestionsSection.classList.remove('d-none');
+        }
+
+        function goToSection(historyKeyword, targetId) {
+            saveSearchHistory(historyKeyword);
+            document.getElementById('searchDropdownOverlay').classList.add('d-none');
+            const el = document.getElementById(targetId);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                window.location.href = '/Home/Index#' + targetId;
+            }
+        }
+
+        function saveSearchHistory(query) {
+            if (!query.trim()) return;
+            let history = JSON.parse(localStorage.getItem('logSearchHistory')) || [];
+            history = history.filter(item => item.toLowerCase() !== query.toLowerCase());
+            history.unshift(query);
+            if (history.length > 5) history.pop();
+            localStorage.setItem('logSearchHistory', JSON.stringify(history));
+        }
+
+        function loadSearchHistory() {
+            const historyList = document.getElementById('historyList');
+            let history = JSON.parse(localStorage.getItem('logSearchHistory')) || [];
+
+            if (history.length === 0) {
+                historyList.innerHTML = `<div class="text-muted small py-2 text-center">No recent searches</div>`;
+                return;
+            }
+
+            let html = '';
+            history.forEach(item => {
+                const safeItem = item.replace(/'/g, "\\'");
+                html += `<div class="list-group-item list-group-item-action border-0 rounded-2 py-2 px-2 d-flex justify-content-between align-items-center cursor-pointer" onclick="selectHistoryItem('${safeItem}')">
+                    <span><i class="bi bi-clock-history text-muted me-2"></i>${item}</span>
+                    <i class="bi bi-arrow-up-left text-muted small"></i>
+                </div>`;
+            });
+            historyList.innerHTML = html;
+        }
+
+        function selectHistoryItem(item) {
+            document.getElementById('globalSearchInput').value = item;
+            executeSearch();
+        }
+
+        function clearSearchHistory() {
+            localStorage.removeItem('logSearchHistory');
+            loadSearchHistory();
+        }
+
+        function quickSearch(keyword) {
+            document.getElementById('searchDropdownOverlay').classList.add('d-none');
+            window.fetchGlobalLogs(keyword, 1);
+        }
+
+        function executeSearch() {
+            const query = document.getElementById('globalSearchInput').value.trim();
+            if (!query) return;
+
+            saveSearchHistory(query);
+            document.getElementById('searchDropdownOverlay').classList.add('d-none');
+            const lowerQuery = query.toLowerCase();
+
+          
+            const sectionMatch = landingSections.find(item =>
+                item.name.toLowerCase().includes(lowerQuery) ||
+                item.key.includes(lowerQuery) ||
+                item.aliases.some(a => a.startsWith(lowerQuery) || lowerQuery.includes(a))
+            );
+
+            if (sectionMatch) {
+                goToSection(sectionMatch.key, sectionMatch.target);
+                return;
+            }
+
+            const logMatch = logTypeCatalog.find(lt =>
+                lt.keywords.some(k => k.startsWith(lowerQuery) || lowerQuery.includes(k))
+            );
+            if (logMatch) {
+                quickSearch(logMatch.type);
+                return;
+            }
+
+            alert('No matching section or log keyword found for: "' + query + '"');
+        }
+
+        function handleGlobalSearch(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                executeSearch();
+            }
+        }
+    </script>
+
+    <style>
+        .fs-xs { font-size: 0.75rem; }
+        .cursor-pointer { cursor: pointer; }
+        .placeholder-white-50::placeholder { color: rgba(255, 255, 255, 0.5) !important; }
+        #searchDropdownOverlay {
+            animation: fadeInDown 0.18s ease-in-out;
+        }
+        @@keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

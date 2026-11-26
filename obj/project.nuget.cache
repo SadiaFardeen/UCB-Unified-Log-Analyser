@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "09yOYCaK8KM=",
+  "success": true,
+  "projectFilePath": "E:\\UCB_Log_Project\\LogAnalyser\\LogAnalyser\\LogAnalyser.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\sadia\\.nuget\\packages\\npgsql\\10.0.3\\npgsql.10.0.3.nupkg.sha512"
+  ],
+  "logs": []
+}

@@ -1,0 +1,8 @@
+C:\Program Files\LogAnalyser\LogAnalyser.exe
+C:\Program Files\LogAnalyser\appsettings.Development.json
+C:\Program Files\LogAnalyser\appsettings.json
+C:\Program Files\LogAnalyser\LogAnalyser.dll
+C:\Program Files\LogAnalyser\LogAnalyser.deps.json
+C:\Program Files\LogAnalyser\LogAnalyser.runtimeconfig.json
+C:\Program Files\LogAnalyser\LogAnalyser.pdb
+C:\Program Files\LogAnalyser\Npgsql.dll

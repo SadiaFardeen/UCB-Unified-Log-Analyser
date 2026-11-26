@@ -1,0 +1,8 @@
+C:\PublishedApp\LogAnalyser.exe
+C:\PublishedApp\appsettings.Development.json
+C:\PublishedApp\appsettings.json
+C:\PublishedApp\LogAnalyser.dll
+C:\PublishedApp\LogAnalyser.deps.json
+C:\PublishedApp\LogAnalyser.runtimeconfig.json
+C:\PublishedApp\LogAnalyser.pdb
+C:\PublishedApp\Npgsql.dll

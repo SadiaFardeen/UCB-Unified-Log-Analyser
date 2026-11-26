@@ -1,0 +1,607 @@
+﻿@model dynamic
+
+@{
+    ViewData["Title"] = "Global Overview";
+}
+
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: #f1f5f9;
+        color: #0f172a;
+    }
+    .card {
+        border: 1px solid rgba(226, 232, 240, 0.9) !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.04) !important;
+    }
+    .cursor-pointer {
+        cursor: pointer;
+    }
+    .fs-xs {
+        font-size: 0.75rem;
+    }
+    .live-dot {
+        width: 8px;
+        height: 8px;
+        background-color: #10b981;
+        border-radius: 50%;
+        display: inline-block;
+        animation: pulseLive 1.8s infinite;
+    }
+    @@keyframes pulseLive {
+        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+        70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .ula-anchor { scroll-margin-top: 90px; }
+    .freq-table thead th {
+        position: sticky; top: 0; z-index: 2;
+        background-color: #1e293b; color: #ffffff;
+        white-space: nowrap;
+    }
+    .share-track { height: 7px; background: #e2e8f0; border-radius: 4px; overflow: hidden; min-width: 70px; }
+    .share-fill { height: 100%; background: #ef4444; border-radius: 4px; }
+</style>
+
+<div class="container-fluid py-4 px-4 min-vh-100">
+    <div class="row g-4 mb-4 ula-anchor" id="overviewSection">
+        <div class="col-md-3">
+            <div class="card shadow-sm rounded-4 p-4 bg-white h-100 border-start border-danger border-4 cursor-pointer" onclick="fetchGlobalLogs('ERROR')">
+                <span class="text-secondary fw-bold small text-uppercase d-block mb-1">Total Errors</span>
+                <div class="d-flex align-items-center justify-content-between">
+                    <h2 class="text-danger fw-bold mb-0">@ViewBag.ErrorCount</h2>
+                    <div class="bg-danger bg-opacity-10 p-2.5 rounded-3 text-danger">
+                        <i class="bi bi-exclamation-octagon fs-4"></i>
+                    </div>
+                </div>
+                <small class="text-secondary fw-medium fs-xs mt-3 d-flex align-items-center gap-1"><i class="bi bi-arrow-right-circle text-danger"></i> View Details</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm rounded-4 p-4 bg-white h-100 border-start border-warning border-4 cursor-pointer" onclick="fetchGlobalLogs('WARNING')">
+                <span class="text-secondary fw-bold small text-uppercase d-block mb-1">Total Warnings</span>
+                <div class="d-flex align-items-center justify-content-between">
+                    <h2 class="fw-bold mb-0" style="color: #d97706;">@ViewBag.WarningCount</h2>
+                    <div class="bg-warning bg-opacity-15 p-2.5 rounded-3" style="color: #d97706;">
+                        <i class="bi bi-exclamation-triangle fs-4"></i>
+                    </div>
+                </div>
+                <small class="text-secondary fw-medium fs-xs mt-3 d-flex align-items-center gap-1"><i class="bi bi-arrow-right-circle text-warning"></i> View Details</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm rounded-4 p-4 bg-white h-100 border-start border-secondary border-4 cursor-pointer" onclick="fetchGlobalLogs('DEBUG')">
+                <span class="text-secondary fw-bold small text-uppercase d-block mb-1">Total Debug</span>
+                <div class="d-flex align-items-center justify-content-between">
+                    <h2 class="text-dark fw-bold mb-0">@ViewBag.DebugCount</h2>
+                    <div class="bg-secondary bg-opacity-10 p-2.5 rounded-3 text-secondary">
+                        <i class="bi bi-code-slash fs-4"></i>
+                    </div>
+                </div>
+                <small class="text-secondary fw-medium fs-xs mt-3 d-flex align-items-center gap-1"><i class="bi bi-arrow-right-circle text-secondary"></i> View Details</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm rounded-4 p-4 bg-white h-100 border-start border-info border-4 cursor-pointer" onclick="fetchGlobalLogs('INFO')">
+                <span class="text-secondary fw-bold small text-uppercase d-block mb-1">Total Info</span>
+                <div class="d-flex align-items-center justify-content-between">
+                    <h2 class="fw-bold mb-0" style="color: #0284c7;">@ViewBag.InfoCount</h2>
+                    <div class="bg-info bg-opacity-10 p-2.5 rounded-3" style="color: #0284c7;">
+                        <i class="bi bi-info-circle fs-4"></i>
+                    </div>
+                </div>
+                <small class="text-secondary fw-medium fs-xs mt-3 d-flex align-items-center gap-1"><i class="bi bi-arrow-right-circle text-info"></i> View Details</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7 ula-anchor" id="trendSection">
+            <div class="card shadow-sm rounded-4 h-100 bg-white">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom border-light">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-1">Log Trend Analysis</h5>
+                            <p class="text-secondary small mb-0">System activity and volume fluctuations over time.</p>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <select id="trendAppFilter" class="form-select form-select-sm rounded-pill px-3 bg-light text-dark border-secondary border-opacity-25 shadow-none fw-semibold" style="width: 130px;" onchange="loadTrendData()">
+                                <option value="All">Overview</option>
+                                <option value="uCollect">uCollect</option>
+                                <option value="TSMS">TSMS</option>
+                                <option value="LOPS">LOPS</option>
+                                <option value="CCP">CCP</option>
+                                <option value="CIB Inq">CIB Inq</option>
+                                <option value="CreditX">CreditX</option>
+                                <option value="Ulimit">Ulimit</option>
+                            </select>
+
+                            <select id="trendLogFilter" class="form-select form-select-sm rounded-pill px-3 bg-light text-dark border-secondary border-opacity-25 shadow-none fw-semibold" style="width: 120px;" onchange="loadTrendData()">
+                                <option value="All">All Types</option>
+                                <option value="ERROR">Errors</option>
+                                <option value="WARNING">Warnings</option>
+                                <option value="DEBUG">Debug</option>
+                                <option value="INFO">Info</option>
+                            </select>
+
+                            <select id="trendDaysSelect" class="form-select form-select-sm rounded-pill px-3 fw-bold bg-primary text-white border-0 shadow-sm" style="width: 110px;" onchange="setTrendDays(this.value)">
+                                <option value="7">7 Days</option>
+                                <option value="30" selected>30 Days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 320px; width: 100%;">
+                        <canvas id="trendLineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5 ula-anchor" id="distributionSection">
+            <div class="card shadow-sm rounded-4 h-100 bg-white">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3 pb-2 border-bottom border-light">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-1">App-Type Log Distribution</h5>
+                            <p class="text-secondary small mb-0">
+                                Showing logs for: <span id="distActiveDateBadge" class="fw-bold text-primary">Loading...</span>
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-light text-dark border rounded-pill px-2.5 py-1.5 d-inline-flex align-items-center gap-1.5">
+                                <span class="live-dot"></span>
+                                <span class="fs-xs text-secondary">Updated on <strong id="distUpdatedTime" class="text-dark">--:--:--</strong></span>
+                            </span>
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 320px; width: 100%;">
+                        <canvas id="appComparisonBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4 ula-anchor" id="frequentSection">
+        <div class="col-12">
+            <div class="card shadow-sm rounded-4 bg-white">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2.5 py-1.5 rounded-pill fw-bold">
+                                    <i class="bi bi-arrow-repeat me-1"></i> OVERALL RECURRING ERRORS
+                                </span>
+                                <h5 class="fw-bold text-dark mb-0">Frequently Occurring Errors & Rate Analysis</h5>
+                            </div>
+                            <p class="text-secondary small mb-0 mt-1">Top repeated error signatures across all applications ranked by occurrence count and frequency rate.</p>
+                        </div>
+
+                        <div>
+                            <button type="button" id="refreshFreqErrorsBtn" class="btn btn-outline-danger btn-sm rounded-pill px-4 fw-bold" onclick="loadFrequentErrors()">
+                                <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive rounded-4 border" style="max-height: 470px; overflow-y: auto;">
+                        <table class="table table-hover align-middle mb-0 freq-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 5%;">#</th>
+                                    <th style="width: 12%;">App</th>
+                                    <th style="width: 43%;">Recurring Error Message</th>
+                                    <th style="width: 20%;">Share of Errors</th>
+                                    <th style="width: 10%;" class="text-center">Count</th>
+                                    <th style="width: 10%;">Frequency</th>
+                                </tr>
+                            </thead>
+                            <tbody id="frequentErrorsTableBody">
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-5">
+                                        <div class="spinner-border spinner-border-sm text-danger me-2"></div>Analyzing overall recurring error patterns...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="globalLogsModal" tabindex="-1" aria-labelledby="globalLogsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header text-white rounded-top-4" style="background-color: #1e293b;">
+                <h5 class="modal-title fw-bold" id="globalLogsModalLabel"><i class="bi bi-journal-text me-2"></i>All Database Logs for: <span id="modalLogTypeTitle" class="text-warning"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="table-responsive" style="max-height: 550px; overflow-y: auto;">
+                    <table class="table table-striped table-hover mb-0 align-middle" id="globalLogsTable">
+                        <thead style="background-color: #0f172a; color: #ffffff;" class="sticky-top">
+                            <tr>
+                                <th style="width: 9%;">SL</th>
+                                <th style="width: 13%;">APP TYPE</th>
+                                <th style="width: 11%;">LOG TYPE</th>
+                                <th style="width: 49%;">DESCRIPTION / TRACE</th>
+                                <th style="width: 18%;">TIMESTAMP</th>
+                            </tr>
+                        </thead>
+                        <tbody id="globalLogsTableBody">
+                            <tr>
+                                <td colspan="5" class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer bg-light rounded-bottom-4 d-flex justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm fw-bold rounded-pill px-3" id="prevPageBtn" onclick="changePage(-1)">Previous</button>
+                    <span class="small text-muted fw-bold" id="pageIndicator">Page 1</span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm fw-bold rounded-pill px-3" id="nextPageBtn" onclick="changePage(1)">Next</button>
+                </div>
+                <button type="button" class="btn btn-dark btn-sm fw-bold rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const barCtx = document.getElementById('appComparisonBarChart').getContext('2d');
+        const appBarChart = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: ["uCollect", "TSMS", "LOPS", "CCP", "CIB Inq", "CreditX", "Ulimit"],
+                datasets: [
+                    { label: 'Errors', data: [0, 0, 0, 0, 0, 0, 0], backgroundColor: '#ef4444' },
+                    { label: 'Warnings', data: [0, 0, 0, 0, 0, 0, 0], backgroundColor: '#f59e0b' },
+                    { label: 'Debug', data: [0, 0, 0, 0, 0, 0, 0], backgroundColor: '#64748b' },
+                    { label: 'Info', data: [0, 0, 0, 0, 0, 0, 0], backgroundColor: '#0284c7' }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 400 },
+                scales: {
+                    x: { stacked: true, grid: { display: false }, ticks: { color: '#475569', font: { weight: '600', size: 11 } } },
+                    y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(15, 23, 42, 0.06)' }, ticks: { color: '#475569', font: { size: 11 } } }
+                },
+                plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 12, font: { weight: '600' } } } }
+            }
+        });
+
+        function loadLiveAppDistribution() {
+            fetch(`/Home/GetLiveAppDistribution?_t=${Date.now()}`, { cache: 'no-store' })
+                .then(res => res.json())
+                .then(data => {
+                    if (!data || !data.appNames) return;
+
+                    appBarChart.data.labels = data.appNames;
+                    appBarChart.data.datasets[0].data = data.errors;
+                    appBarChart.data.datasets[1].data = data.warnings;
+                    appBarChart.data.datasets[2].data = data.debugs;
+                    appBarChart.data.datasets[3].data = data.infos;
+                    appBarChart.update();
+
+                    const dateBadge = document.getElementById('distActiveDateBadge');
+                    const timeBadge = document.getElementById('distUpdatedTime');
+                    if (dateBadge && data.activeDate) dateBadge.innerText = data.activeDate;
+                    if (timeBadge && data.updatedOn) timeBadge.innerText = data.updatedOn;
+                })
+                .catch(err => console.error("Error updating live distribution:", err));
+        }
+
+        let trendChart = null;
+        let currentTrendDays = 30;
+
+        function setTrendDays(days) {
+            currentTrendDays = parseInt(days);
+            loadTrendData();
+        }
+
+        function loadTrendData() {
+            const appType = document.getElementById('trendAppFilter').value;
+            const logType = document.getElementById('trendLogFilter').value;
+
+            fetch(`/Home/GetTrendData?days=${currentTrendDays}&appType=${encodeURIComponent(appType)}&logType=${encodeURIComponent(logType)}`)
+                .then(res => res.json())
+                .then(data => {
+                    const labels = data.labels;
+                    const datasetsObj = data.datasets;
+
+                    let chartDatasets = [];
+                    const colors = {
+                        'ERROR': '#ef4444',
+                        'WARNING': '#f59e0b',
+                        'DEBUG': '#64748b',
+                        'INFO': '#2563eb'
+                    };
+
+                    const trendCtx = document.getElementById('trendLineChart').getContext('2d');
+
+                    for (let key in datasetsObj) {
+                        let colorHex = colors[key] || '#2563eb';
+
+                        let gradient = trendCtx.createLinearGradient(0, 0, 0, 300);
+                        gradient.addColorStop(0, colorHex + '33');
+                        gradient.addColorStop(1, colorHex + '00');
+
+                        chartDatasets.push({
+                            label: key,
+                            data: datasetsObj[key],
+                            borderColor: colorHex,
+                            backgroundColor: gradient,
+                            fill: true,
+                            tension: 0.4,
+                            cubicInterpolationMode: 'monotone',
+                            borderWidth: 3,
+                            borderCapStyle: 'round',
+                            borderJoinStyle: 'round',
+                            pointRadius: 2.5,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: colorHex,
+                            pointBorderWidth: 2,
+                            pointHoverBackgroundColor: colorHex,
+                            pointHoverBorderColor: '#ffffff',
+                            pointHoverBorderWidth: 2
+                        });
+                    }
+
+                    if (trendChart) {
+                        trendChart.destroy();
+                    }
+
+                    const trendShadow = {
+                        id: 'trendShadow',
+                        beforeDatasetsDraw(chart) {
+                            const c = chart.ctx;
+                            c.save();
+                            c.shadowColor = 'rgba(15, 23, 42, 0.15)';
+                            c.shadowBlur = 6;
+                            c.shadowOffsetX = 0;
+                            c.shadowOffsetY = 4;
+                        },
+                        afterDatasetsDraw(chart) {
+                            chart.ctx.restore();
+                        }
+                    };
+
+                    trendChart = new Chart(trendCtx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: chartDatasets
+                        },
+                        plugins: [trendShadow],
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: {
+                                mode: 'index',
+                                intersect: false
+                            },
+                            scales: { 
+                                y: { 
+                                    beginAtZero: true, 
+                                    grid: { color: 'rgba(15, 23, 42, 0.06)' },
+                                    ticks: { color: '#475569', font: { size: 11, weight: '500' } }
+                                },
+                                x: { 
+                                    grid: { display: false },
+                                    ticks: { color: '#475569', font: { size: 11, weight: '500' }, maxTicksLimit: 8 }
+                                }
+                            },
+                            plugins: { 
+                                legend: { position: 'bottom', labels: { color: '#1e293b', boxWidth: 12, font: { weight: '600' } } },
+                                tooltip: {
+                                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                                    titleColor: '#ffffff',
+                                    bodyColor: '#f8fafc',
+                                    borderColor: '#334155',
+                                    borderWidth: 1,
+                                    titleFont: { size: 13, weight: 'bold' },
+                                    bodyFont: { size: 12 },
+                                    padding: 12,
+                                    cornerRadius: 8,
+                                    usePointStyle: true,
+                                    callbacks: {
+                                        title: function(tooltipItems) {
+                                            return tooltipItems[0].label;
+                                        },
+                                        label: function(context) {
+                                            let label = context.dataset.label || '';
+                                            if (label) label += ': ';
+                                            let currentValue = context.parsed.y;
+                                            label += currentValue.toLocaleString();
+
+                                            let dataIndex = context.dataIndex;
+                                            if (dataIndex > 0) {
+                                                let previousValue = context.dataset.data[dataIndex - 1];
+                                                if (previousValue > 0) {
+                                                    let diff = currentValue - previousValue;
+                                                    let percentChange = ((diff / previousValue) * 100).toFixed(1);
+                                                    let sign = percentChange >= 0 ? '+' : '';
+                                                    label += ` (${sign}${percentChange}%)`;
+                                                } else if (currentValue > 0) {
+                                                    label += ` (+100%)`;
+                                                }
+                                            }
+                                            return label;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                })
+                .catch(err => console.error("Error loading trend data:", err));
+        }
+
+        function loadFrequentErrors() {
+            const tbody = document.getElementById('frequentErrorsTableBody');
+            const refreshBtn = document.getElementById('refreshFreqErrorsBtn');
+
+            if (refreshBtn) {
+                refreshBtn.disabled = true;
+                refreshBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Refreshing...`;
+            }
+
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-danger me-2"></div>Analyzing overall recurring error patterns...</td></tr>`;
+
+            fetch(`/Home/GetFrequentErrors?_t=${Date.now()}`, { cache: 'no-store' })
+                .then(res => res.json())
+                .then(data => {
+                    const items = data.items || [];
+                    tbody.innerHTML = '';
+
+                    if (items.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-5">No repeated error patterns found in the database.</td></tr>`;
+                        return;
+                    }
+
+                    items.forEach((item, index) => {
+                        let freqBadgeClass = 'bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25';
+                        if (item.badgeLevel === 'Critical Burst') freqBadgeClass = 'bg-danger text-white';
+                        else if (item.badgeLevel === 'High Frequency') freqBadgeClass = 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25';
+                        else if (item.badgeLevel === 'Frequent') freqBadgeClass = 'bg-warning bg-opacity-25 text-dark border border-warning border-opacity-50';
+
+                        const esc = s => (s || '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                        const safeTitle = esc(item.fullMessage);
+                        const shortMsg = esc(item.fullMessage.length > 110 ? item.fullMessage.substring(0, 110) + '…' : item.fullMessage);
+                        const rankClass = index === 0 ? 'bg-danger text-white' : (index < 3 ? 'bg-danger bg-opacity-25 text-danger' : 'bg-light text-secondary border');
+                        const shareW = Math.min(100, Number(item.sharePercent) || 0);
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td><span class="badge rounded-circle ${rankClass} d-inline-flex align-items-center justify-content-center fw-bold" style="width:26px;height:26px;">${index + 1}</span></td>
+                            <td><span class="badge" style="background-color: #1e293b;">${esc(item.appType)}</span></td>
+                            <td class="font-monospace small text-break" title="${safeTitle}">
+                                <div class="text-dark fw-semibold">${shortMsg}</div>
+                                <small class="text-secondary fs-xs"><i class="bi bi-clock me-1"></i>Last seen: ${esc(item.lastSeen)}</small>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="share-track flex-grow-1"><div class="share-fill" style="width:${shareW}%;"></div></div>
+                                    <span class="fw-bold text-danger small" style="min-width:40px;">${item.sharePercent}%</span>
+                                </div>
+                            </td>
+                            <td class="text-center"><span class="badge bg-danger rounded-pill px-3 py-2 fw-bold">${item.count.toLocaleString()}</span></td>
+                            <td>
+                                <span class="badge ${freqBadgeClass} rounded-pill px-2 py-1 fw-bold d-inline-block mb-1">${item.frequencyText}</span>
+                                <div class="fs-xs text-secondary fw-semibold">${item.badgeLevel}</div>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                })
+                .catch(err => {
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Failed to load recurring error analytics.</td></tr>`;
+                })
+                .finally(() => {
+                    if (refreshBtn) {
+                        refreshBtn.disabled = false;
+                        refreshBtn.innerHTML = `<i class="bi bi-arrow-clockwise me-1"></i> Refresh`;
+                    }
+                });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            loadTrendData();
+            loadLiveAppDistribution();
+            loadFrequentErrors();
+
+            setInterval(loadLiveAppDistribution, 10000);
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const logTypeToOpen = urlParams.get('openLogType');
+            if (logTypeToOpen) {
+                setTimeout(() => {
+                    fetchGlobalLogs(logTypeToOpen);
+                }, 250);
+            }
+        });
+
+        let currentLogType = '';
+        let currentPage = 1;
+        const pageSize = 1000;
+
+        function fetchGlobalLogs(logType, page = 1) {
+            currentLogType = logType;
+            currentPage = page;
+            document.getElementById('modalLogTypeTitle').innerText = logType;
+            document.getElementById('pageIndicator').innerText = 'Page ' + currentPage;
+            
+            const tbody = document.getElementById('globalLogsTableBody');
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>`;
+
+            const modalElement = document.getElementById('globalLogsModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+            modal.show();
+
+            fetch(`/Home/GetGlobalLogsByType?logType=${encodeURIComponent(logType)}&page=${currentPage}&pageSize=${pageSize}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Server error');
+                    return response.json();
+                })
+                .then(data => {
+                    const logs = (data && data.logs) ? data.logs : [];
+                    const totalRecords = (data && data.totalRecords) ? data.totalRecords : 0;
+                    const totalPages = (data && data.totalPages) ? data.totalPages : 1;
+                    tbody.innerHTML = '';
+
+                    if (logs.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">No log records found for ${logType}.</td></tr>`;
+                        document.getElementById('pageIndicator').innerText = 'Page 0 of 0 • 0 logs';
+                        document.getElementById('prevPageBtn').disabled = (currentPage <= 1);
+                        document.getElementById('nextPageBtn').disabled = true;
+                        return;
+                    }
+
+                    const esc = s => (s || '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+                    logs.forEach(log => {
+                        let badgeClass = 'bg-secondary';
+                        if (log.logType === 'ERROR') badgeClass = 'bg-danger';
+                        else if (log.logType === 'WARNING') badgeClass = 'bg-warning text-dark';
+                        else if (log.logType === 'INFO') badgeClass = 'bg-info text-dark';
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td class="fw-bold small text-muted">${esc(log.sl)}</td>
+                            <td><span class="badge" style="background-color: #1e293b;">${esc(log.appType)}</span></td>
+                            <td><span class="badge ${badgeClass}">${esc(log.logType)}</span></td>
+                            <td class="text-break font-monospace small">${esc(log.description)}</td>
+                            <td class="small text-secondary">${esc(log.createdAt)}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+
+                    document.getElementById('pageIndicator').innerText = `Page ${currentPage} of ${totalPages} • ${totalRecords.toLocaleString()} logs`;
+                    document.getElementById('prevPageBtn').disabled = (currentPage <= 1);
+                    document.getElementById('nextPageBtn').disabled = (currentPage >= totalPages);
+                })
+                .catch(err => {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">Error fetching logs from database.</td></tr>`;
+                });
+        }
+
+        function changePage(direction) {
+            let newPage = currentPage + direction;
+            if (newPage < 1) return;
+            fetchGlobalLogs(currentLogType, newPage);
+        }
+    </script>
+}
